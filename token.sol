@@ -1,27 +1,36 @@
-pragma solidity ^0.8.26;
-
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.0;
 import "@openzeppelin/contracts/token/ERC20/ERC20.sol";
 
 
-contract token {
+contract Proficoin is ERC20 {
 
-constructor(address _owner) ERC20 (address _owner){}
+Proficoin public token;
 
-constructor(address tom, addrees ben){
-    _mint(mgs.sender, 80000 * 10 ** 12);
-    _mint(tom, 10000 * 10 **  12);
-    _mint(ben, 10000 * 10 **  12);
+constructor(address tom, address ben, address tokenAddress) ERC20("Proficoin", "PROF") {
+    _mint(msg.sender, 80000 * 10 ** decimals());
+    _mint(tom, 10000 * 10 ** decimals());
+    _mint(ben, 10000 * 10 ** decimals());
+    token = Proficoin(tokenAddress);
+    }
 
-} 
+function decimals() public pure override returns (uint8) {
+    return 12;
+}
 
-function transfer(address from, address to, uint amont) public {
-    _transfer(from,to,amont); 
+function transfer(address from, address to, uint amount ) public {
+    _transfer(from,to,amount);
+}
+
+function mint (address to, uint amount) public {
+    _mint(to, amount);
+
+}
+
+function bern (address to, uint amount) public {
+    bern(to, amount);
+
 }
 
 
-
-
-
 }
-
-

@@ -12,6 +12,7 @@ struct Property  {
     uint256 area;
     bool  propertyType;
     uint256 operatingYears;
+
 }
 
 Proficoin profiCoin;
@@ -34,14 +35,14 @@ struct Gift {
     address receiver;
     bool active;
 }
-  
+
 struct Pledge {
     uint256 propertyId;
     address owner;
     address  lender;
     uint256 amount;
     uint256 duration;
-    uint256 dedlaine;
+    uint256 deadline;
     bool active;
     bool accepted;
 }
@@ -110,7 +111,7 @@ function buyProptrty (uint256 salidId) public {
     require(block.timestamp < sale.dedlaine, 'Time is over');
 
     profiCoin.transfer(msg.sender, address(this),  sale.price);
-    
+
     sale.buyer = msg.sender;
 
 }
@@ -127,12 +128,12 @@ function confirmSale (uint256 saleId) public{
     profiCoin.transfer(address(this), msg.sender, sale.price);
 
     Property storage property =  properties[sale.propertyId];
-    
-    property.owner = sale.buyer; 
 
-    
+    property.owner = sale.buyer;
+
+
     property.operatingYears = property.operatingYears + (block.timestamp -  sale.startTime);
-
+    sale.active = false;
 
 }
 
@@ -201,8 +202,8 @@ function confirmGift(uint256 giftId) public {
 function cancelGift(uint256 giftId) public {
     Gift storage gift = gifts[giftId];
 
-    require(gift.active, "Gift inactive"); 
-    require(msg.sender == gift.sender, "Not sender"); 
+    require(gift.active, "Gift inactive");
+    require(msg.sender == gift.sender, "Not sender");
 
     gift.active = false;
 }
@@ -232,14 +233,107 @@ pledges[pledgeCount] = Pledge({
 
 }
 
-struct Pledge {
-    uint256 propertyId;
-    address owner;
-    address  lender;
-    uint256 amount;
-    uint256 duration;
-    uint256 dedlaine;
-    bool active;
-    bool accepted;
+function takePledge(uint256 pledgeId) public {
+
+    Pledge storage pledge = pledges[pledgeId];
+
+    require(pledge.active, "Pledge inactive");
+    require(!pledge.accepted, "Already accepted");
+    require(msg.sender != pledge.owner, "Owner cannot lend");
+
+    profiCoin.transfer(msg.sender, address(this), pledge.amount);
+
+    pledge.lender = msg.sender;
+    pledge.accepted = true;
+}
+
+function confirmPledge(uint256 pledgeId) public {
+Pledge storage pledge = pledges[pledgeId];
+
+require(pledge.active, "Pledge inactive");
+require(pledge.accepted, "Not accepted");
+require(msg.sender == pledge.owner, "Not owner");
+require(pledge.deadline == 0, "Already confirmed");
+
+Property storage property = properties[pledge.propertyId];
+
+require(property.owner == msg.sender, "Not property owner");
+
+pledge.deadline = block.timestamp + pledge.duration;
+property.encumbered = true;
+pledge.active = false;
+
+profiCoin.transfer(address(this), pledge.owner, pledge.amount);
+}
+
+function cancelPledge (uint256 pledgeId) public {
+
+    Pledge storage pledge = pledges[pledgeId];
+
+    require(pledge.active, 'Pledge inktive');
+    require(msg.sender == pledge.owner, "Not owner");
+    require( pledge.deadline == 0, "Alredy  confirmer");
+
+    pledge.active = false;
+
+    if (pledge.accepted) {
+        profiCoin.transfer(address(this), pledge.lender, pledge.amount);
+    }
+
+}
+
+function withdrawPledge (uint256 pledgeId) public {
+
+Pledge storage pledge = pledges[pledgeId];
+
+require(pledge.active, 'Pledge inktive');
+require(pledge.accepted, "Not accepted");
+require(msg.sender == pledge.owner, "Not owner");
+require( pledge.deadline == 0, "Alredy  confirmer");
+
+pledge.active = false;
+
+profiCoin.transfer(address(this), pledge.lender, pledge.amount);
+
+}
+
+function repayPledge  (uint256 pledgeId) public {
+
+Pledge storage pledge = pledges[pledgeId];
+
+require(pledge.active, 'Pledge inktive');
+require(msg.sender == pledge.owner, "Not owner");
+require( pledge.deadline == 0, "Alredy  confirmer");
+require(block.timestamp <= pledge.deadline, "Time is  ovner");
+
+Property storage property = properties[pledge.propertyId];
+
+profiCoin.transfer(msg.sender, address(this), pledge.amount);
+profiCoin.transfer(address(this), pledge.lender , pledge.amount);
+
+property.owner  = pledge.lender;
+property.encumbered = false;
+}
+
+
+function transferProperte  (uint256 pledgeId) public {
+
+Pledge storage pledge = pledges[pledgeId];
+
+require(pledge.active, 'Pledge inktive');
+require( pledge.deadline != 0, "Not conifermed");
+require(block.timestamp > pledge.deadline, "Time not  ovner");
+
+Property storage property = properties[pledge.propertyId];
+
+property.owner  = pledge.lender;
+property.encumbered = false;
+
+pledge.active = false;
+
+}
+
+function getPledge(uint256 pledgeId) public view returns (Pledge memory) {
+    return pledges[pledgeId];
 }
 }
