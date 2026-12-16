@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-pragma solidity ^0.8.0;
+pragma solidity ^0.9.0;
 import "@openzeppelin/contracts/token/ERC20/ERC20.sol";
 
 
@@ -27,8 +27,8 @@ function mint (address to, uint amount) public {
 
 }
 
-function bern (address to, uint amount) public {
-    bern(to, amount);
+function burn (address to, uint amount) public {
+    _burn(to, amount);
 
 }
 
